@@ -20,7 +20,13 @@ export const MAX_ATTEMPTS = 5; // wrong guesses before the code is void
 export const RESEND_GAP_MS = 60 * 1000; // one SMS per number per minute
 export const MAX_PER_PHONE_PER_DAY = 5;
 export const MAX_PER_IP_PER_DAY = 15;
-export const PURPOSES = ["link", "reset"];
+export const PURPOSES = ["link", "reset", "register"];
+
+// Accounts created with a phone number sign in with phone + password. Firebase
+// password sign-in needs an email, so they get a fixed alias address that is
+// never written to. The app builds the same alias.
+export const PHONE_ACCOUNT_DOMAIN = "phone.bitaqatak.app";
+export const phoneAliasEmail = (e164) => `${e164.replace(/^\+/, "")}@${PHONE_ACCOUNT_DOMAIN}`;
 
 // Libyan mobile numbers only (+218 9x xxxxxxx), so the endpoint can't be used
 // to send paid SMS to premium-rate numbers abroad.

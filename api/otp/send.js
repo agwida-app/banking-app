@@ -7,6 +7,7 @@ import { sendPin, resalaConfigured, ResalaError } from "../_lib/resala.js";
 // POST /api/otp/send  { phone, purpose: "link" | "reset" }
 //  - link:  confirm the phone of the signed-in user (Authorization: Bearer <Firebase ID token>)
 //  - reset: forgotten password; the code goes only to a number already on an account
+//  - register: new account with a phone number; the number must be unused
 export default async function handler(req, res) {
   if (!onlyPost(req, res)) return;
   const { phone: rawPhone, purpose } = req.body || {};
@@ -27,6 +28,15 @@ export default async function handler(req, res) {
     } catch (e) {
       if (e.code !== "auth/user-not-found") return res.status(500).json({ error: "تعذّر تنفيذ العملية" });
     }
+  } else if (purpose === "register") {
+    try {
+      await admin.auth().getUserByPhoneNumber(phone);
+      return res.status(409).json({ error: "هذا الرقم مسجّل مسبقاً، سجّل الدخول به" });
+    } catch (e) {
+      if (e.code !== "auth/user-not-found") return res.status(500).json({ error: "تعذّر تنفيذ العملية" });
+    }
+    // No account yet: the code is bound to the number itself.
+    uid = "register:" + phone;
   } else {
     try {
       uid = (await admin.auth().getUserByPhoneNumber(phone)).uid;

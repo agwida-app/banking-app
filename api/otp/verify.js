@@ -1,4 +1,4 @@
-import { admin, db, onlyPost, callerUid, normalizeLibyanPhone, otpDocId, codeHash, sameHash, MAX_ATTEMPTS, PURPOSES } from "../_lib/otp.js";
+import { admin, db, onlyPost, callerUid, normalizeLibyanPhone, otpDocId, codeHash, sameHash, phoneAliasEmail, MAX_ATTEMPTS, PURPOSES } from "../_lib/otp.js";
 
 // POST /api/otp/verify
 //  - link:  { phone, purpose: "link", code }  + Authorization: Bearer <ID token>
@@ -6,6 +6,9 @@ import { admin, db, onlyPost, callerUid, normalizeLibyanPhone, otpDocId, codeHas
 //  - reset: { phone, purpose: "reset", code, newPassword }
 //           → the account's password is changed; replies with its email so
 //             the app can sign in with the new password.
+//  - register: { phone, purpose: "register", code, name, password }
+//           → creates the account (phone confirmed) and replies with the
+//             sign-in email alias so the app signs in with the password.
 export default async function handler(req, res) {
   if (!onlyPost(req, res)) return;
   const { phone: rawPhone, purpose, code, newPassword } = req.body || {};
@@ -13,8 +16,17 @@ export default async function handler(req, res) {
   if (!phone || !PURPOSES.includes(purpose) || typeof code !== "string" || !/^\d{6}$/.test(code)) {
     return res.status(400).json({ error: "أدخل الرمز المكوّن من 6 أرقام" });
   }
+  const { name, password } = req.body || {};
   if (purpose === "reset" && (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 128)) {
     return res.status(400).json({ error: "كلمة المرور 8 أحرف على الأقل" });
+  }
+  if (purpose === "register") {
+    if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+      return res.status(400).json({ error: "كلمة المرور 8 أحرف على الأقل" });
+    }
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 80) {
+      return res.status(400).json({ error: "أدخل اسمك" });
+    }
   }
   const caller = purpose === "link" ? await callerUid(req) : null;
   if (purpose === "link" && !caller) return res.status(401).json({ error: "سجّل الدخول أولاً" });
@@ -54,13 +66,26 @@ export default async function handler(req, res) {
       await admin.auth().updateUser(uid, { phoneNumber: phone });
       return res.status(200).json({ ok: true });
     }
+    if (purpose === "register") {
+      const email = phoneAliasEmail(phone);
+      await admin.auth().createUser({
+        email,
+        emailVerified: true,
+        password,
+        phoneNumber: phone,
+        displayName: name.trim(),
+      });
+      return res.status(200).json({ ok: true, email });
+    }
     await admin.auth().updateUser(uid, { password: newPassword });
     // Every device still using the old password is signed out.
     await admin.auth().revokeRefreshTokens(uid);
     const user = await admin.auth().getUser(uid);
     return res.status(200).json({ ok: true, email: user.email || null });
   } catch (e) {
-    if (e.code === "auth/phone-number-already-exists") return res.status(409).json({ error: "هذا الرقم مرتبط بحساب آخر" });
+    if (e.code === "auth/phone-number-already-exists" || e.code === "auth/email-already-exists") {
+      return res.status(409).json({ error: "هذا الرقم مسجّل مسبقاً، سجّل الدخول به" });
+    }
     console.error("otp verify apply failed:", e.code || "unknown");
     return res.status(500).json({ error: "تعذّر تنفيذ العملية" });
   }
