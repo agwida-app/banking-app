@@ -24,8 +24,12 @@ export default async function handler(req, res) {
   try {
     link = await createPaymentLink({
       amount: ANNUAL.price,
-      reference: ref.id,
-      description: `اشتراك سنوي - إدارة بطاقاتك (${user.email || uid})`,
+      orderReference: ref.id,
+      title: "اشتراك سنوي - إدارة بطاقاتك",
+      note: user.email || uid,
+      // A fresh link per attempt, valid for an hour.
+      expiresAt: new Date(Date.now() + 3600000),
+      redirectUrl: `https://${req.headers.host || "banking-app-pink-six.vercel.app"}/paid.html`,
     });
   } catch (e) {
     console.error("ezonepay create failed:", e instanceof EzonePayError ? `${e.kind}:${e.status}` : "unknown");

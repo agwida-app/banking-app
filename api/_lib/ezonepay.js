@@ -1,18 +1,18 @@
 // Client for the Ezone Pay gateway (Libyan local payment methods).
 //
-// Settings (Vercel environment variables only):
-//   EZONEPAY_API_KEY   secret key from the Ezone Pay dashboard
-//                      (needs "Create Payment Link" + "View Payment Links")
-//   EZONEPAY_BASE_URL  https://test.ezonepay.ly (testing) or
-//                      https://api.ezonepay.ly (live); defaults to testing
+// Settings (Vercel environment variables only — never in the app or repo):
+//   EZONEPAY_API_KEY         "epk_<prefix>.<secret>", scopes:
+//                            payment.link.create + payment.link.view
+//   EZONEPAY_BASE_URL        https://test.ezonepay.ly (testing, default) or the
+//                            live address Ezone Pay gives you
+//   EZONEPAY_WEBHOOK_SECRET  optional: SecretKey returned by /Webhook/subscribe
 //
-// NOTE: endpoint paths and field names below are placeholders until the
-// official Ezone Pay API documentation is available. Only this file needs to
-// change then; the rest of the payment flow doesn't depend on it.
+// The key goes in the X-API-Key header (never together with a Bearer token).
 
-/** @typedef {"paid"|"pending"|"failed"|"expired"} PaymentState */
+/** @typedef {"paid"|"pending"|"expired"} PaymentState */
 
 export class EzonePayError extends Error {
+  /** @param {"network"|"auth"|"scope"|"http"|"shape"} kind */
   constructor(kind, status) {
     super(`ezonepay:${kind}:${status}`);
     this.kind = kind;
@@ -28,13 +28,13 @@ const baseUrl = () => (process.env.EZONEPAY_BASE_URL || "https://test.ezonepay.l
 
 async function request(method, path, body) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), 20000);
   let res;
   try {
     res = await fetch(baseUrl() + path, {
       method,
       headers: {
-        Authorization: `Bearer ${process.env.EZONEPAY_API_KEY}`,
+        "X-API-Key": process.env.EZONEPAY_API_KEY,
         Accept: "application/json",
         ...(body ? { "Content-Type": "application/json" } : {}),
       },
@@ -52,39 +52,79 @@ async function request(method, path, body) {
   } catch {
     data = null;
   }
-  if (!res.ok) throw new EzonePayError(res.status === 401 || res.status === 403 ? "auth" : "http", res.status);
+  if (res.status === 401) throw new EzonePayError("auth", 401);
+  if (res.status === 403) throw new EzonePayError("scope", 403);
+  if (!res.ok) throw new EzonePayError("http", res.status);
   return data;
+}
+
+// ASP.NET may answer in PascalCase or camelCase, and sometimes wrapped in
+// { data: … }; read a field whichever way it comes.
+function unwrap(d) {
+  if (d && typeof d === "object" && !Array.isArray(d)) {
+    for (const k of ["data", "Data", "result", "Result"]) {
+      if (d[k] && typeof d[k] === "object") return d[k];
+    }
+  }
+  return d || {};
+}
+function pick(obj, name) {
+  if (!obj) return undefined;
+  if (obj[name] !== undefined) return obj[name];
+  const camel = name[0].toLowerCase() + name.slice(1);
+  return obj[camel];
 }
 
 /**
  * Creates a payment link for one purchase.
- * @param {{amount: number, reference: string, description: string}} p
+ * @param {{amount: number, orderReference: string, title: string, note?: string, expiresAt?: Date, redirectUrl?: string}} p
  * @returns {Promise<{id: string, url: string}>}
  */
-export async function createPaymentLink({ amount, reference, description }) {
-  const data = await request("POST", "/api/payment-links", { amount, reference, description });
-  const id = data?.id ?? data?.data?.id;
-  const url = data?.url ?? data?.payment_url ?? data?.data?.url;
-  if (!id || !url) throw new EzonePayError("shape", 200);
+export async function createPaymentLink({ amount, orderReference, title, note, expiresAt, redirectUrl }) {
+  const body = {
+    Title: title,
+    OrderReference: orderReference,
+    IsUniqueOrderReference: true,
+    InternalReference: orderReference,
+    Amount: amount,
+    Currency: 1, // LYD
+    Note: note,
+    ExpiresAt: expiresAt ? expiresAt.toISOString() : undefined,
+    RedirectUrl: redirectUrl,
+  };
+  const d = unwrap(await request("POST", "/payment-link/new", body));
+  const id = pick(d, "Id");
+  const url = pick(d, "Link");
+  if (id === undefined || id === null || !url) throw new EzonePayError("shape", 200);
   return { id: String(id), url: String(url) };
 }
 
 /**
- * Current state of a payment link.
+ * Whether a payment link has been paid in full.
  * @param {string} id
- * @returns {Promise<{state: PaymentState, paidAmount: number|null}>}
+ * @param {number} price
+ * @returns {Promise<{state: PaymentState, paidAmount: number}>}
  */
-export async function getPaymentState(id) {
-  const data = await request("GET", `/api/payment-links/${encodeURIComponent(id)}`);
-  const raw = String(data?.status ?? data?.data?.status ?? "").toLowerCase();
-  const amount = Number(data?.paid_amount ?? data?.amount ?? data?.data?.amount);
-  /** @type {PaymentState} */
-  const state = ["paid", "completed", "success", "succeeded"].includes(raw)
-    ? "paid"
-    : ["expired"].includes(raw)
-      ? "expired"
-      : ["failed", "cancelled", "canceled", "rejected"].includes(raw)
-        ? "failed"
-        : "pending";
-  return { state, paidAmount: Number.isFinite(amount) ? amount : null };
+export async function getPaymentState(id, price) {
+  const d = unwrap(await request("GET", `/payment-link/${encodeURIComponent(id)}`));
+  const paid = Number(pick(d, "TotalAmountPaid") ?? 0) || 0;
+  if (paid >= price) return { state: "paid", paidAmount: paid };
+  const exp = Date.parse(String(pick(d, "ExpiresAt") ?? ""));
+  const enabled = pick(d, "IsEnabled");
+  if ((Number.isFinite(exp) && exp < Date.now()) || enabled === false) return { state: "expired", paidAmount: paid };
+  return { state: "pending", paidAmount: paid };
+}
+
+/**
+ * Checks the X-Signature of a webhook: base64(HMAC-SHA256(rawBody, secret)).
+ * @param {string} rawBody exactly as received
+ */
+export async function verifyWebhookSignature(rawBody, signature) {
+  const secret = process.env.EZONEPAY_WEBHOOK_SECRET;
+  if (!secret || !signature) return false;
+  const { createHmac, timingSafeEqual } = await import("crypto");
+  const expected = createHmac("sha256", secret).update(rawBody).digest("base64");
+  const a = Buffer.from(expected);
+  const b = Buffer.from(String(signature).trim());
+  return a.length === b.length && timingSafeEqual(a, b);
 }

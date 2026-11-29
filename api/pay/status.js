@@ -23,23 +23,17 @@ export default async function handler(req, res) {
 
   let state;
   try {
-    state = await getPaymentState(p.linkId);
+    state = await getPaymentState(p.linkId, ANNUAL.price);
   } catch (e) {
     console.error("ezonepay status failed:", e instanceof EzonePayError ? `${e.kind}:${e.status}` : "unknown");
     return res.status(200).json({ status: "pending" });
   }
 
   if (state.state === "paid") {
-    // Never accept less than the price (e.g. an edited link).
-    if (state.paidAmount !== null && state.paidAmount < ANNUAL.price) {
-      await snap.ref.update({ status: "underpaid", paidAmount: state.paidAmount });
-      console.error("ezonepay underpaid", paymentId);
-      return res.status(200).json({ status: "failed" });
-    }
     const expiresAt = await grantPaidYear(paymentId);
     return res.status(200).json({ status: "paid", expiresAt: expiresAt.toISOString() });
   }
-  if (state.state === "failed" || state.state === "expired") {
+  if (state.state === "expired") {
     await snap.ref.update({ status: state.state });
   }
   return res.status(200).json({ status: state.state });
