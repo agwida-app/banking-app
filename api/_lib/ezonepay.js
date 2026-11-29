@@ -76,11 +76,39 @@ function pick(obj, name) {
 }
 
 /**
- * Creates a payment link for one purchase.
- * @param {{amount: number, orderReference: string, title: string, note?: string, expiresAt?: Date, redirectUrl?: string}} p
+ * @typedef {{id: number, name: string, logoUrl: string|null, method: string|null}} PayMethod
+ */
+
+let _methodsCache = { at: 0, list: /** @type {PayMethod[]} */ ([]) };
+
+/**
+ * Online payment methods enabled for this merchant (cached 10 minutes).
+ * @returns {Promise<PayMethod[]>}
+ */
+export async function listPaymentMethods() {
+  if (_methodsCache.list.length && Date.now() - _methodsCache.at < 600000) return _methodsCache.list;
+  const d = await request("GET", "/LookUp/paymentMethods");
+  const raw = Array.isArray(d) ? d : Array.isArray(unwrap(d)) ? unwrap(d) : pick(d, "Items") || [];
+  const list = raw
+    .filter((m) => pick(m, "IsOnline") !== false)
+    .map((m) => ({
+      id: Number(pick(m, "Id")),
+      name: String(pick(m, "Name") || ""),
+      logoUrl: pick(m, "LogoUrl") || null,
+      method: pick(m, "Method") || null,
+    }))
+    .filter((m) => Number.isInteger(m.id) && m.name);
+  _methodsCache = { at: Date.now(), list };
+  return list;
+}
+
+/**
+ * Creates a payment link for one purchase. With [excludedMethods] the
+ * payment page offers only the method the customer picked in the app.
+ * @param {{amount: number, orderReference: string, title: string, note?: string, expiresAt?: Date, redirectUrl?: string, excludedMethods?: number[]}} p
  * @returns {Promise<{id: string, url: string}>}
  */
-export async function createPaymentLink({ amount, orderReference, title, note, expiresAt, redirectUrl }) {
+export async function createPaymentLink({ amount, orderReference, title, note, expiresAt, redirectUrl, excludedMethods }) {
   const body = {
     Title: title,
     OrderReference: orderReference,
@@ -91,6 +119,7 @@ export async function createPaymentLink({ amount, orderReference, title, note, e
     Note: note,
     ExpiresAt: expiresAt ? expiresAt.toISOString() : undefined,
     RedirectUrl: redirectUrl,
+    ExcludedPaymentMethods: excludedMethods && excludedMethods.length ? excludedMethods : undefined,
   };
   const d = unwrap(await request("POST", "/payment-link/new", body));
   const id = pick(d, "Id");
