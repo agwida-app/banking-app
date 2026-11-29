@@ -92,7 +92,8 @@ const baseUrl = () => (process.env.RESALA_BASE_URL || "https://dev.resala.ly/api
 
 /** "+218910001234" / "0910001234" → "218910001234" (format Resala expects). */
 export function toResalaPhone(phone) {
-  const d = String(phone).replace(/\D/g, "");
+  let d = String(phone).replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
   if (d.startsWith("218")) return d;
   return "218" + d.replace(/^0/, "");
 }
