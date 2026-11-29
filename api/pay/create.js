@@ -1,5 +1,5 @@
 import { admin, db, onlyPost, callerUid } from "../_lib/otp.js";
-import { ANNUAL, ADMIN_UID, getPricing } from "../_lib/payments.js";
+import { ANNUAL, ADMIN_UID, getPricing, grantPaidYear } from "../_lib/payments.js";
 import { createPaymentLink, listPaymentMethods, ezonepayConfigured, EzonePayError } from "../_lib/ezonepay.js";
 
 // POST /api/pay/create  (Authorization: Bearer <Firebase ID token>)
@@ -10,9 +10,34 @@ export default async function handler(req, res) {
   const uid = await callerUid(req);
   if (!uid) return res.status(401).json({ error: "سجّل الدخول أولاً" });
   if (uid === ADMIN_UID) return res.status(400).json({ error: "حساب المدير لا يحتاج اشتراكاً" });
-  if (!ezonepayConfigured()) return res.status(503).json({ error: "الدفع الإلكتروني غير مفعّل بعد" });
   const pricing = await getPricing();
-  if (!pricing.paymentsEnabled) return res.status(503).json({ error: "الدفع الإلكتروني غير مفعّل حالياً" });
+
+  // Free (price set to 0 by the owner): grant the year straight away, but
+  // not again while the account already has more than a month left.
+  if (pricing.price === 0) {
+    const subs = await db().collection("subscriptions").where("usedBy", "==", uid).get();
+    const monthAhead = Date.now() + 30 * 86400000;
+    const until = subs.docs.map((d) => d.data().expiresAt?.toMillis?.() || 0).reduce((a, b) => Math.max(a, b), 0);
+    if (until > monthAhead) return res.status(409).json({ error: "اشتراكك فعّال بالفعل" });
+    const user = await admin.auth().getUser(uid);
+    const ref = db().collection("payments").doc();
+    await ref.set({
+      uid,
+      email: user.email || "",
+      provider: "free",
+      amount: 0,
+      listPrice: pricing.listPrice,
+      discounted: pricing.discounted,
+      currency: ANNUAL.currency,
+      plan: ANNUAL.plan,
+      status: "pending",
+      createdAt: admin.firestore.Timestamp.now(),
+    });
+    const expiresAt = await grantPaidYear(ref.id);
+    return res.status(200).json({ paymentId: ref.id, free: true, status: "paid", amount: 0, expiresAt: expiresAt.toISOString() });
+  }
+
+  if (!ezonepayConfigured()) return res.status(503).json({ error: "الدفع الإلكتروني غير متاح حالياً، حاول لاحقاً" });
 
   // At most 5 payment attempts per hour per account.
   // (Filtered here rather than in the query, which would need an index.)

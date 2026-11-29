@@ -5,26 +5,25 @@ import { admin, db } from "./otp.js";
 export const ANNUAL = { plan: "1y", planLabel: "سنة", months: 12, price: 99, currency: "LYD" };
 
 /**
- * Current price (discount applied while active) and whether online payment
- * is switched on.
- * @returns {Promise<{price: number, listPrice: number, discounted: boolean, paymentsEnabled: boolean}>}
+ * Current price (discount applied while active). 0 means free: the year is
+ * granted without going through the payment gateway.
+ * @returns {Promise<{price: number, listPrice: number, discounted: boolean}>}
  */
 export async function getPricing() {
   const snap = await db().collection("config").doc("app").get();
   const c = snap.exists ? snap.data() : {};
-  const listPrice = typeof c.price === "number" && c.price >= 1 ? c.price : ANNUAL.price;
+  const valid = (v) => typeof v === "number" && Number.isFinite(v) && (v === 0 || v >= 1);
+  const listPrice = valid(c.price) ? c.price : ANNUAL.price;
   const ends = c.discountEndsAt?.toDate?.();
   const discounted =
     c.discountEnabled === true &&
-    typeof c.salePrice === "number" &&
-    c.salePrice >= 1 &&
+    valid(c.salePrice) &&
     c.salePrice < listPrice &&
     (!ends || ends > new Date());
   return {
     price: discounted ? c.salePrice : listPrice,
     listPrice,
     discounted,
-    paymentsEnabled: c.paymentsEnabled === true,
   };
 }
 export const ADMIN_UID = process.env.ADMIN_UID || "yel5HGeqTfXRUmraIzfZK4XVhrS2";
@@ -68,9 +67,9 @@ export async function grantPaidYear(paymentId) {
       usedBy: p.uid,
       usedAt: now,
       usedByEmail: p.email || "",
-      createdBy: "ezonepay",
+      createdBy: p.provider === "free" ? "free" : "ezonepay",
       createdAt: now,
-      notes: `دفع إلكتروني ${amount} د.ل (Ezone Pay${p.method ? " - " + p.method : ""})`,
+      notes: p.provider === "free" ? "اشتراك مجاني (السعر 0)" : `دفع إلكتروني ${amount} د.ل (Ezone Pay${p.method ? " - " + p.method : ""})`,
       price: amount,
       devices: {},
       paymentId,
