@@ -12,7 +12,6 @@ import {
 import { auth, db } from "./firebase";
 
 const ADMIN_UID = "yel5HGeqTfXRUmraIzfZK4XVhrS2";
-const ADMIN_SECRET_TOKEN = process.env.REACT_APP_ADMIN_TOKEN || "sk_live_agwida_2026";
 
 const Logo = ({size=40}) => (
   <img
@@ -381,6 +380,8 @@ function RevenueChart({ data }) {
   );
 }
 
+const escHtml = v => String(v ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+
 function generatePDF(clients, single = null) {
   const list = single ? [single] : clients;
   const date = new Date().toLocaleDateString("ar-LY");
@@ -392,24 +393,24 @@ function generatePDF(clients, single = null) {
     const sb = c.isSold ? "#fef2f2" : c.cardBooked ? "#f0fdf4" : "#fffbeb";
     return `<tr>
       <td style="text-align:center;color:#9ca3af;font-size:10px">${i+1}</td>
-      <td style="font-weight:700;color:#111827">${c.name||"—"}</td>
-      <td>${bank||"—"}</td>
-      <td style="font-family:monospace;direction:ltr">${c.phone1||"—"}</td>
-      <td style="font-family:monospace;direction:ltr;font-size:10px">${c.nationalId||"—"}</td>
-      <td style="font-weight:700;color:#92400e">${c.amount?parseFloat(c.amount).toLocaleString()+" "+c.currency:"—"}</td>
-      <td>${c.paymentType||"—"}</td>
+      <td style="font-weight:700;color:#111827">${escHtml(c.name||"—")}</td>
+      <td>${escHtml(bank||"—")}</td>
+      <td style="font-family:monospace;direction:ltr">${escHtml(c.phone1||"—")}</td>
+      <td style="font-family:monospace;direction:ltr;font-size:10px">${escHtml(c.nationalId||"—")}</td>
+      <td style="font-weight:700;color:#92400e">${escHtml(c.amount?parseFloat(c.amount).toLocaleString()+" "+c.currency:"—")}</td>
+      <td>${escHtml(c.paymentType||"—")}</td>
       <td><span style="background:${sb};color:${sc};border:1px solid ${sc}33;border-radius:4px;padding:2px 7px;font-size:10px;font-weight:700;white-space:nowrap">${status}</span></td>
-      <td style="font-family:monospace;direction:ltr;font-weight:700;color:#1e40af">${c.pinCode||"—"}</td>
-      <td style="font-size:10px;color:#374151">${c.soldTo||"—"}</td>
-      <td style="font-size:10px;color:#374151">${c.purchasedBy||"—"}</td>
+      <td style="font-family:monospace;direction:ltr;font-weight:700;color:#1e40af">${escHtml(c.pinCode||"—")}</td>
+      <td style="font-size:10px;color:#374151">${escHtml(c.soldTo||"—")}</td>
+      <td style="font-size:10px;color:#374151">${escHtml(c.purchasedBy||"—")}</td>
     </tr>`;
   }).join("");
-  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"/><title>${title}</title>
+  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"/><title>${escHtml(title)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet"/>
 <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Tajawal',Arial,sans-serif;direction:rtl;background:#fff;color:#111827;font-size:12px}.wrap{padding:20px;max-width:1100px;margin:0 auto}.no-print{margin-bottom:14px;display:flex;gap:8px}.btn{border:none;border-radius:8px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:13px;font-weight:700;cursor:pointer}.hdr{background:linear-gradient(135deg,#1e3a5f,#0f2040);border-radius:10px;padding:16px 22px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center}.hdr h1{font-size:17px;font-weight:900;color:#f0c040;margin-bottom:3px}.hdr p{font-size:11px;color:#93a3b8}.tw{border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;margin-bottom:18px}table{width:100%;border-collapse:collapse}thead tr{background:linear-gradient(135deg,#1e3a5f,#0f2040)}th{padding:10px 9px;text-align:right;font-size:11px;font-weight:700;color:#f0c040;white-space:nowrap}td{padding:9px;border-bottom:1px solid #f3f4f6;font-size:11px;color:#374151;vertical-align:middle}tr:nth-child(even) td{background:#fafafa}.ft{display:flex;justify-content:space-between;border-top:2px solid #f0c040;padding-top:10px;font-size:10px;color:#9ca3af;margin-top:4px}@media print{@page{size:A4 landscape;margin:10mm}.no-print{display:none!important}}</style></head>
 <body><div class="wrap">
 <div class="no-print"><button class="btn" style="background:#1e3a5f;color:#f0c040" onclick="window.close()">← رجوع</button><button class="btn" style="background:#166534;color:#fff" onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>
-<div class="hdr"><div><h1>💳 ${title}</h1><p>تاريخ التقرير: ${date} · إجمالي: ${list.length} عميل</p></div></div>
+<div class="hdr"><div><h1>💳 ${escHtml(title)}</h1><p>تاريخ التقرير: ${date} · إجمالي: ${list.length} عميل</p></div></div>
 <div class="tw"><table><thead><tr><th>#</th><th>الاسم</th><th>المصرف</th><th>الهاتف</th><th>الرقم الوطني</th><th>المبلغ</th><th>نوع الحجز</th><th>الحالة</th><th>الرقم السري</th><th>بيعت إلى</th><th>اشترى من طرف</th></tr></thead><tbody>${rows}</tbody></table></div>
 <div class="ft"><span>تطبيق إدارة بطاقاتك</span><span>${date}</span></div></div></body></html>`;
   const win = window.open("","_blank");
@@ -432,7 +433,10 @@ function exportCSV(clients) {
   ];
   const H=cols.map(([h])=>h);
   const R=clients.map(c=>cols.map(([,fn])=>fn(c)));
-  const esc=v=>`"${String(v).replace(/"/g,'""')}"`;
+  // Cells starting with = @ (or +/- followed by non-numeric text) are executed as
+  // formulas by Excel/Sheets; prefix them so they stay plain text.
+  const safe=v=>{const t=String(v);return /^[=@\t\r]/.test(t)||(/^[+-]/.test(t)&&!/^[+-]?[\d\s().-]+$/.test(t))?"'"+t:t;};
+  const esc=v=>`"${safe(v).replace(/"/g,'""')}"`;
   const csv=[H,...R].map(r=>r.map(esc).join(",")).join("\r\n");
   const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
   if(navigator.share&&/iPhone|iPad|Android/i.test(navigator.userAgent)){
@@ -581,14 +585,14 @@ function AdminPanel({user, onBack}) {
   const changeClientPassword=async()=>{
     setPwErr("");setPwOk("");
     if(!pwEmail.trim()){setPwErr("أدخل البريد الإلكتروني");return;}
-    if(!pwNew.trim()||pwNew.length<6){setPwErr("كلمة المرور قصيرة (6+ أحرف)");return;}
+    if(!pwNew.trim()||pwNew.length<8){setPwErr("كلمة المرور قصيرة (8+ أحرف)");return;}
     setPwLoad(true);
     try{
+      const idToken=await auth.currentUser.getIdToken();
       const res=await fetch("/api/changePassword",{
         method:"POST",
-        headers:{"Content-Type":"application/json"},
+        headers:{"Content-Type":"application/json","Authorization":`Bearer ${idToken}`},
         body:JSON.stringify({
-          adminToken:ADMIN_SECRET_TOKEN,
           email:pwEmail.trim(),
           newPassword:pwNew
         })
