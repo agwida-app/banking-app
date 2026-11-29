@@ -23,7 +23,7 @@ export default async function handler(req, res) {
 
   let state;
   try {
-    state = await getPaymentState(p.linkId, ANNUAL.price);
+    state = await getPaymentState(p.linkId, typeof p.amount === "number" ? p.amount : ANNUAL.price);
   } catch (e) {
     console.error("ezonepay status failed:", e instanceof EzonePayError ? `${e.kind}:${e.status}` : "unknown");
     return res.status(200).json({ status: "pending" });

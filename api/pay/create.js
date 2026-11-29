@@ -1,5 +1,5 @@
 import { admin, db, onlyPost, callerUid } from "../_lib/otp.js";
-import { ANNUAL, ADMIN_UID } from "../_lib/payments.js";
+import { ANNUAL, ADMIN_UID, getPricing } from "../_lib/payments.js";
 import { createPaymentLink, listPaymentMethods, ezonepayConfigured, EzonePayError } from "../_lib/ezonepay.js";
 
 // POST /api/pay/create  (Authorization: Bearer <Firebase ID token>)
@@ -11,6 +11,8 @@ export default async function handler(req, res) {
   if (!uid) return res.status(401).json({ error: "سجّل الدخول أولاً" });
   if (uid === ADMIN_UID) return res.status(400).json({ error: "حساب المدير لا يحتاج اشتراكاً" });
   if (!ezonepayConfigured()) return res.status(503).json({ error: "الدفع الإلكتروني غير مفعّل بعد" });
+  const pricing = await getPricing();
+  if (!pricing.paymentsEnabled) return res.status(503).json({ error: "الدفع الإلكتروني غير مفعّل حالياً" });
 
   // At most 5 payment attempts per hour per account.
   // (Filtered here rather than in the query, which would need an index.)
@@ -40,7 +42,7 @@ export default async function handler(req, res) {
   let link;
   try {
     link = await createPaymentLink({
-      amount: ANNUAL.price,
+      amount: pricing.price,
       orderReference: ref.id,
       title: "اشتراك سنوي - إدارة بطاقاتك",
       note: user.email || uid,
@@ -59,12 +61,14 @@ export default async function handler(req, res) {
     provider: "ezonepay",
     linkId: link.id,
     url: link.url,
-    amount: ANNUAL.price,
+    amount: pricing.price,
+    listPrice: pricing.listPrice,
+    discounted: pricing.discounted,
     currency: ANNUAL.currency,
     plan: ANNUAL.plan,
     method: methodName,
     status: "pending",
     createdAt: admin.firestore.Timestamp.now(),
   });
-  return res.status(200).json({ paymentId: ref.id, url: link.url, amount: ANNUAL.price });
+  return res.status(200).json({ paymentId: ref.id, url: link.url, amount: pricing.price });
 }

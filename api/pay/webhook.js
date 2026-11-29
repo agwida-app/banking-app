@@ -40,7 +40,7 @@ export default async function handler(req, res) {
     if (!snap.exists) return res.status(200).json({ ok: true, ignored: true });
     const p = snap.data();
     if (p.status !== "paid") {
-      const state = await getPaymentState(p.linkId, ANNUAL.price);
+      const state = await getPaymentState(p.linkId, typeof p.amount === "number" ? p.amount : ANNUAL.price);
       if (state.state === "paid") await grantPaidYear(ref);
     }
     return res.status(200).json({ ok: true });
