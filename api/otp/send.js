@@ -1,8 +1,8 @@
 import {
-  admin, db, onlyPost, callerUid, clientIp, normalizeLibyanPhone, otpDocId, codeHash, newCode, sha, today,
+  admin, db, onlyPost, callerUid, clientIp, normalizeLibyanPhone, otpDocId, codeHash, sha, today,
   CODE_TTL_MS, RESEND_GAP_MS, MAX_PER_PHONE_PER_DAY, MAX_PER_IP_PER_DAY, PURPOSES,
 } from "../_lib/otp.js";
-import { sendSms, smsConfigured } from "../_lib/sms.js";
+import { sendPin, resalaConfigured, ResalaError } from "../_lib/resala.js";
 
 // POST /api/otp/send  { phone, purpose: "link" | "reset" }
 //  - link:  confirm the phone of the signed-in user (Authorization: Bearer <Firebase ID token>)
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   if (!PURPOSES.includes(purpose)) return res.status(400).json({ error: "طلب غير صالح" });
   const phone = normalizeLibyanPhone(rawPhone);
   if (!phone) return res.status(400).json({ error: "أدخل رقم هاتف ليبي صحيح، مثل 0912345678" });
-  if (!smsConfigured()) return res.status(503).json({ error: "خدمة الرسائل غير مفعّلة بعد" });
+  if (!resalaConfigured()) return res.status(503).json({ error: "خدمة الرسائل غير مفعّلة بعد" });
 
   // Who the code is for.
   let uid = null;
@@ -39,7 +39,6 @@ export default async function handler(req, res) {
   const day = today();
   const ipRef = db().collection("otpRate").doc(sha("ip:" + clientIp(req)));
   const codeRef = db().collection("otpCodes").doc(otpDocId(phone, purpose));
-  const code = newCode();
 
   // Rate limits and the new code are written together, so two quick requests
   // can't both slip through.
@@ -56,8 +55,10 @@ export default async function handler(req, res) {
       if (sentToday >= MAX_PER_PHONE_PER_DAY) { limited = "day"; return; }
 
       tx.set(ipRef, { day, count: ip.count + 1, expireAt: new Date(now + 2 * 86400000) });
+      // The code itself comes from Resala after this; until then the
+      // entry only reserves the send (and can't be verified).
       tx.set(codeRef, {
-        hash: uid ? codeHash(codeRef.id, code) : null,
+        hash: null,
         uid,
         purpose,
         attempts: 0,
@@ -79,13 +80,26 @@ export default async function handler(req, res) {
   // account (so this can't be used to discover who is registered), and no
   // SMS is paid for when it doesn't.
   if (uid) {
+    let pin;
     try {
-      await sendSms(phone, `رمز التحقق لتطبيق إدارة بطاقاتك: ${code}\nصالح 5 دقائق. لا تشاركه مع أحد.`);
+      // Resala generates and sends the code; we keep only its hash.
+      // Never retried automatically: the SMS may already have gone out.
+      pin = await sendPin(phone, { serviceName: "إدارة بطاقاتك", len: 6 });
     } catch (e) {
-      console.error("sms send failed:", e.message);
-      await codeRef.update({ lastSentAt: 0 }).catch(() => {});
+      const type = e instanceof ResalaError ? e.type : "Unknown";
+      console.error("resala sendPin failed:", type, e.status || "");
+      // Free the one-minute slot only when Resala refused the request, so
+      // the user can try again; a network error may still have delivered.
+      if (e instanceof ResalaError && e.status >= 400) await codeRef.update({ lastSentAt: 0 }).catch(() => {});
+      if (type === "InputValidation") return res.status(400).json({ error: "رقم الهاتف غير صحيح" });
+      if (e instanceof ResalaError && e.isAccountProblem) return res.status(503).json({ error: "خدمة الرسائل غير متاحة حالياً، حاول لاحقاً" });
       return res.status(502).json({ error: "تعذّر إرسال الرسالة، حاول بعد قليل" });
     }
+    if (!pin || typeof pin.pin !== "string" || !/^\d{6}$/.test(pin.pin)) {
+      console.error("resala sendPin: unexpected pin format");
+      return res.status(502).json({ error: "تعذّر إرسال الرسالة، حاول بعد قليل" });
+    }
+    await codeRef.update({ hash: codeHash(codeRef.id, pin.pin), expiresAt: Date.now() + CODE_TTL_MS });
   }
   return res.status(200).json({ ok: true, phone });
 }

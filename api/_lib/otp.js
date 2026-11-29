@@ -32,7 +32,8 @@ export function normalizeLibyanPhone(input) {
     if (d.startsWith("0")) d = d.slice(1);
     d = "+218" + d;
   }
-  return /^\+2189\d{8}$/.test(d) ? d : null;
+  // 091–094 + 7 digits: the mobile ranges Resala delivers to.
+  return /^\+2189[1-4]\d{7}$/.test(d) ? d : null;
 }
 
 // ---- Hashing ---------------------------------------------------------------
@@ -44,7 +45,6 @@ const secret = () =>
 export const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 export const codeHash = (docId, code) => crypto.createHmac("sha256", secret()).update(docId + ":" + code).digest("hex");
 export const otpDocId = (phone, purpose) => sha(purpose + ":" + phone);
-export const newCode = () => String(crypto.randomInt(0, 1000000)).padStart(6, "0");
 
 export function sameHash(a, b) {
   const x = Buffer.from(a || "", "hex");
