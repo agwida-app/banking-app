@@ -1,0 +1,47 @@
+import { admin, db, onlyPost, callerUid } from "../_lib/otp.js";
+import { ANNUAL, ADMIN_UID } from "../_lib/payments.js";
+import { createPaymentLink, ezonepayConfigured, EzonePayError } from "../_lib/ezonepay.js";
+
+// POST /api/pay/create  (Authorization: Bearer <Firebase ID token>)
+// Starts a payment for one year and returns the Ezone Pay page to open.
+export default async function handler(req, res) {
+  if (!onlyPost(req, res)) return;
+  const uid = await callerUid(req);
+  if (!uid) return res.status(401).json({ error: "سجّل الدخول أولاً" });
+  if (uid === ADMIN_UID) return res.status(400).json({ error: "حساب المدير لا يحتاج اشتراكاً" });
+  if (!ezonepayConfigured()) return res.status(503).json({ error: "الدفع الإلكتروني غير مفعّل بعد" });
+
+  // At most 5 payment attempts per hour per account.
+  // (Filtered here rather than in the query, which would need an index.)
+  const mine = await db().collection("payments").where("uid", "==", uid).get();
+  const hourAgo = Date.now() - 3600000;
+  const recent = mine.docs.filter((d) => (d.data().createdAt?.toMillis?.() || 0) > hourAgo).length;
+  if (recent >= 5) return res.status(429).json({ error: "محاولات كثيرة، حاول بعد قليل" });
+
+  const user = await admin.auth().getUser(uid);
+  const ref = db().collection("payments").doc();
+  let link;
+  try {
+    link = await createPaymentLink({
+      amount: ANNUAL.price,
+      reference: ref.id,
+      description: `اشتراك سنوي - إدارة بطاقاتك (${user.email || uid})`,
+    });
+  } catch (e) {
+    console.error("ezonepay create failed:", e instanceof EzonePayError ? `${e.kind}:${e.status}` : "unknown");
+    return res.status(502).json({ error: "تعذّر بدء الدفع، حاول بعد قليل" });
+  }
+  await ref.set({
+    uid,
+    email: user.email || "",
+    provider: "ezonepay",
+    linkId: link.id,
+    url: link.url,
+    amount: ANNUAL.price,
+    currency: ANNUAL.currency,
+    plan: ANNUAL.plan,
+    status: "pending",
+    createdAt: admin.firestore.Timestamp.now(),
+  });
+  return res.status(200).json({ paymentId: ref.id, url: link.url, amount: ANNUAL.price });
+}
