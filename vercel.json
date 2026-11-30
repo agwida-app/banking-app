@@ -34,30 +34,5 @@
         }
       ]
     }
-  ],
-  "rewrites": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "bitaqatak.ly"
-        }
-      ],
-      "destination": "/landing.html"
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/app",
-      "has": [
-        {
-          "type": "host",
-          "value": "bitaqatak.ly"
-        }
-      ],
-      "destination": "https://app.bitaqatak.ly",
-      "permanent": false
-    }
   ]
 }
