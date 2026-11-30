@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة بطاقاتك</title>
+<meta name="description" content="إدارة بطاقاتك — نظّم بيانات عملائك وبطاقاتهم وحساباتك في مكان واحد، آمن ومتزامن على كل أجهزتك.">
+<meta name="theme-color" content="#070E24">
+<meta property="og:title" content="إدارة بطاقاتك">
+<meta property="og:description" content="نظّم بيانات عملائك وبطاقاتهم وحساباتك في مكان واحد، آمن ومتزامن على كل أجهزتك.">
+<meta property="og:image" content="https://bitaqatak.ly/logo.png">
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070E24;
+    --bg2: #0B1838;
+    --card: #0E2560;
+    --card2: #102B6B;
+    --line: rgba(225, 193, 105, .22);
+    --gold: #E1C169;
+    --gold2: #C9A24A;
+    --text: #F3F5FA;
+    --muted: #AEB8CF;
+    --red: #E53935;
+    --green: #2BB673;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: "Tajawal", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #12306f 0%, var(--bg) 60%) fixed, var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+
+  /* header */
+  header { position: sticky; top: 0; z-index: 10; background: rgba(7, 14, 36, .78); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,.05); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; white-space: nowrap; }
+  .brand img { width: 38px; height: 38px; }
+  .nav-links { display: flex; gap: 8px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; padding: 12px 20px; font-weight: 800; font-size: 15px; border: 1px solid transparent; cursor: pointer; transition: transform .15s ease, box-shadow .2s ease, background .2s ease; white-space: nowrap; }
+  .btn:active { transform: scale(.98); }
+  .btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold2)); color: #1a1405; box-shadow: 0 8px 24px rgba(225, 193, 105, .25); }
+  .btn-gold:hover { box-shadow: 0 10px 30px rgba(225, 193, 105, .4); }
+  .btn-ghost { background: rgba(255,255,255,.04); border-color: var(--line); color: var(--text); }
+  .btn-ghost:hover { background: rgba(255,255,255,.08); }
+  .btn-sm { padding: 9px 14px; font-size: 14px; border-radius: 12px; }
+
+  /* hero */
+  .hero { padding: 64px 0 40px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(225,193,105,.1); border: 1px solid var(--line); color: var(--gold); padding: 6px 14px; border-radius: 30px; font-size: 13px; font-weight: 700; }
+  h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.2; margin: 16px 0 12px; font-weight: 900; }
+  h1 .g { color: var(--gold); }
+  .lead { color: var(--muted); font-size: 18px; margin: 0 0 26px; max-width: 520px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .note { margin-top: 14px; color: var(--muted); font-size: 13px; }
+  .hero-art { display: flex; justify-content: center; }
+  .logo-ring { position: relative; width: min(340px, 78vw); aspect-ratio: 1; display: grid; place-items: center; }
+  .logo-ring::before { content: ""; position: absolute; inset: 6%; border-radius: 50%; background: radial-gradient(circle, rgba(225,193,105,.28), transparent 65%); filter: blur(10px); animation: glow 4s ease-in-out infinite; }
+  .logo-ring img { position: relative; width: 86%; filter: drop-shadow(0 20px 40px rgba(0,0,0,.5)); animation: float 6s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes glow { 0%,100% { opacity: .7; } 50% { opacity: 1; } }
+
+  /* sections */
+  section { padding: 48px 0; }
+  .sec-title { text-align: center; font-size: clamp(24px, 4vw, 34px); font-weight: 900; margin: 0 0 8px; }
+  .sec-sub { text-align: center; color: var(--muted); margin: 0 auto 32px; max-width: 560px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feature { background: linear-gradient(180deg, rgba(14,37,96,.75), rgba(11,24,56,.75)); border: 1px solid rgba(255,255,255,.06); border-radius: 20px; padding: 22px; transition: transform .2s ease, border-color .2s ease; }
+  .feature:hover { transform: translateY(-3px); border-color: var(--line); }
+  .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: rgba(225,193,105,.12); color: var(--gold); margin-bottom: 12px; }
+  .ic svg { width: 24px; height: 24px; }
+  .feature h3 { margin: 0 0 6px; font-size: 17px; font-weight: 800; }
+  .feature p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  /* price */
+  .price-card { max-width: 460px; margin: 0 auto; background: linear-gradient(160deg, rgba(225,193,105,.16), rgba(14,37,96,.9) 45%); border: 1px solid var(--line); border-radius: 26px; padding: 28px 24px; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+  .price-card .plan { color: var(--muted); font-weight: 700; }
+  .price-row { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 4px; }
+  .price { font-size: 46px; font-weight: 900; color: var(--gold); }
+  .per { color: var(--muted); font-weight: 700; }
+  .old { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; font-size: 20px; font-weight: 700; }
+  .badge { display: inline-block; background: linear-gradient(90deg, var(--red), #FF7043); color: #fff; border-radius: 30px; padding: 4px 12px; font-size: 13px; font-weight: 800; }
+  .trial { margin: 12px 0 18px; color: var(--text); font-weight: 700; }
+  .checks { list-style: none; padding: 0; margin: 0 0 22px; text-align: right; display: grid; gap: 8px; }
+  .checks li { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); }
+  .checks li::before { content: "✓"; color: var(--gold); font-weight: 900; }
+  .pay-methods { margin-top: 14px; color: var(--muted); font-size: 13px; }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+  .step { position: relative; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); border-radius: 20px; padding: 22px 20px 20px; }
+  .step::before { counter-increment: s; content: counter(s); position: absolute; top: -14px; right: 20px; width: 30px; height: 30px; border-radius: 50%; background: var(--gold); color: #1a1405; font-weight: 900; display: grid; place-items: center; }
+  .step h3 { margin: 6px 0 4px; font-size: 16px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+  /* faq */
+  .faq { max-width: 760px; margin: 0 auto; display: grid; gap: 10px; }
+  details { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); border-radius: 16px; padding: 14px 18px; }
+  summary { cursor: pointer; font-weight: 800; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--gold); font-size: 22px; line-height: 1; }
+  details[open] summary::after { content: "−"; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+
+  /* footer */
+  footer { border-top: 1px solid rgba(255,255,255,.06); padding: 28px 0 40px; margin-top: 24px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
+  .foot-links a:hover { color: var(--gold); }
+  .wa { color: #4ade80 !important; font-weight: 700; }
+
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; text-align: center; padding-top: 36px; }
+    .hero .lead { margin-inline: auto; }
+    .cta { justify-content: center; }
+    .hero-art { order: -1; }
+    .logo-ring { width: min(240px, 64vw); }
+    .grid, .steps { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .grid, .steps { grid-template-columns: 1fr; }
+    .nav-links .hide-sm { display: none; }
+    .btn { width: 100%; }
+    .nav .btn { width: auto; }
+    .steps { gap: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .logo-ring img, .logo-ring::before { animation: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/"><img src="/logo.png" alt="">إدارة بطاقاتك</a>
+    <nav class="nav-links">
+      <a class="btn btn-ghost btn-sm hide-sm" href="#price">الأسعار</a>
+      <a class="btn btn-gold btn-sm" href="https://app.bitaqatak.ly">تسجيل الدخول</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <span class="eyebrow">🇱🇾 مصمّم لأصحاب الأعمال في ليبيا</span>
+      <h1>كل بطاقات عملائك<br><span class="g">في مكان واحد</span></h1>
+      <p class="lead">نظّم بيانات عملائك وبطاقاتهم المصرفية ودفتر حساباتك ومصروفاتك بسهولة، مع مزامنة آمنة على جميع أجهزتك.</p>
+      <div class="cta">
+        <a class="btn btn-gold" href="#price">ابدأ تجربتك المجانية</a>
+        <a class="btn btn-ghost" href="https://app.bitaqatak.ly">استخدم نسخة الويب</a>
+      </div>
+      <p class="note">تطبيق Android قريباً على Google Play.</p>
+    </div>
+    <div class="hero-art">
+      <div class="logo-ring"><img src="/logo.png" alt="شعار إدارة بطاقاتك"></div>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2 class="sec-title reveal">كل ما تحتاجه لإدارة عملك</h2>
+    <p class="sec-sub reveal">أدوات بسيطة وسريعة، بواجهة عربية بالكامل.</p>
+    <div class="grid">
+      <div class="feature reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></div>
+        <h3>سجلات العملاء والبطاقات</h3>
+        <p>الاسم والهاتف والرقم الوطني والحساب والبطاقة والمبلغ وحالة الطلب، كلها مرتبة وقابلة للبحث.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2zM8 7h6M8 11h6"/></svg></div>
+        <h3>دفتر الحسابات</h3>
+        <p>تابع ما لك وما عليك مع كل شخص، بمعاملات واضحة ورصيد محدّث تلقائياً.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <h3>المصروفات</h3>
+        <p>سجّل مصروفاتك وشاركها أو صدّرها بضغطة واحدة.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></div>
+        <h3>مزامنة على كل أجهزتك</h3>
+        <p>بياناتك محفوظة في السحابة وتظهر على هاتفك وحاسوبك فوراً، وتعمل حتى بدون إنترنت.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <h3>آمن وخاص</h3>
+        <p>اتصال مشفّر وقواعد وصول تمنع أي شخص من رؤية بياناتك، وتأكيد الحساب برمز SMS أو البريد.</p>
+      </div>
+      <div class="feature reveal">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></div>
+        <h3>تصدير PDF و Excel</h3>
+        <p>صدّر عملاءك ومعاملاتك وشاركها عبر واتساب أو أي تطبيق.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="price">
+    <h2 class="sec-title reveal">سعر واحد، كل المزايا</h2>
+    <p class="sec-sub reveal">بدون رسوم خفية. ادفع بوسائل الدفع المحلية ويُفعَّل اشتراكك فوراً.</p>
+    <div class="price-card reveal">
+      <div class="plan">الاشتراك السنوي</div>
+      <div class="price-row">
+        <span class="price" id="price-now">99 د.ل</span>
+        <span class="per" id="per">/ سنة</span>
+        <span class="old" id="old" hidden></span>
+      </div>
+      <div id="badge-wrap" hidden><span class="badge" id="badge"></span></div>
+      <p class="trial" id="trial">ابدأ بتجربة مجانية لمدة 3 أيام بعد التسجيل</p>
+      <ul class="checks">
+        <li>عملاء وبطاقات ودفتر حسابات ومصروفات</li>
+        <li>مزامنة على عدة أجهزة</li>
+        <li>تصدير ومشاركة بلا حدود</li>
+        <li>دعم فني عبر واتساب</li>
+      </ul>
+      <a class="btn btn-gold" style="width:100%" href="https://app.bitaqatak.ly">أنشئ حسابك الآن</a>
+      <div class="pay-methods">الدفع عبر Ezone Pay: موبي كاش · يسر باي · مصرفي باي · إدفع لي · سداد · البطاقات المصرفية</div>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2 class="sec-title reveal">ابدأ في دقيقة</h2>
+    <p class="sec-sub reveal">ثلاث خطوات فقط.</p>
+    <div class="steps">
+      <div class="step reveal"><h3>أنشئ حسابك</h3><p>بالبريد الإلكتروني أو رقم هاتفك، وأكّده برابط أو برمز SMS.</p></div>
+      <div class="step reveal"><h3>جرّب مجاناً</h3><p>استخدم كل المزايا خلال فترة التجربة المجانية دون أي التزام.</p></div>
+      <div class="step reveal"><h3>اشترك من داخل التطبيق</h3><p>اختر وسيلة الدفع المناسبة لك، ويُفعَّل اشتراكك السنوي تلقائياً.</p></div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2 class="sec-title reveal">أسئلة شائعة</h2>
+    <p class="sec-sub reveal">إن لم تجد إجابتك، راسلنا على واتساب.</p>
+    <div class="faq">
+      <details class="reveal"><summary>هل بياناتي آمنة؟</summary><p>نعم. تُنقل البيانات مشفّرة وتُحفظ لدى Google Cloud، ولا يستطيع أي مستخدم آخر رؤيتها. ويمكنك حذف حسابك وكل بياناتك في أي وقت.</p></details>
+      <details class="reveal"><summary>هل التطبيق يتصل بحسابي المصرفي؟</summary><p>لا. التطبيق أداة لتنظيم بياناتك فقط، ولا يتصل بأي بنك ولا ينفّذ تحويلات. الدفعة الوحيدة هي رسوم الاشتراك عبر Ezone Pay.</p></details>
+      <details class="reveal"><summary>على كم جهاز يمكنني استخدامه؟</summary><p>يمكنك استخدام اشتراكك على عدة أجهزة في نفس الوقت، وتتزامن بياناتك بينها تلقائياً.</p></details>
+      <details class="reveal"><summary>كيف أدفع الاشتراك؟</summary><p>من داخل التطبيق: اختر وسيلة الدفع (موبي كاش، يسر باي، مصرفي باي وغيرها) وادفع، ويُفعَّل اشتراكك فوراً.</p></details>
+      <details class="reveal"><summary>هل يعمل بدون إنترنت؟</summary><p>نعم، يمكنك العمل بدون إنترنت، وتُرفع التغييرات تلقائياً عند عودة الاتصال.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>© <span id="y">2026</span> إدارة بطاقاتك</div>
+    <div class="foot-links">
+      <a href="/privacy.html">سياسة الخصوصية</a>
+      <a href="/terms.html">شروط الاستخدام</a>
+      <a class="wa" id="wa" href="https://wa.me/218945888844" target="_blank" rel="noopener">تواصل عبر واتساب</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('y').textContent = new Date().getFullYear();
+
+  // Reveal-on-scroll.
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: .12 }) : null;
+  document.querySelectorAll('.reveal').forEach(function (el) { io ? io.observe(el) : el.classList.add('in'); });
+
+  // Live price, discount, trial and support number from the owner's settings
+  // (Firestore config/app, publicly readable). Falls back to the defaults above.
+  function val(f) {
+    if (!f) return undefined;
+    if ('integerValue' in f) return Number(f.integerValue);
+    if ('doubleValue' in f) return Number(f.doubleValue);
+    if ('booleanValue' in f) return f.booleanValue;
+    if ('stringValue' in f) return f.stringValue;
+    if ('timestampValue' in f) return new Date(f.timestampValue);
+    return undefined;
+  }
+  function money(v) { return v === 0 ? 'مجاناً' : (Math.round(v) === v ? v : v.toFixed(2)) + ' د.ل'; }
+  function valid(v) { return typeof v === 'number' && isFinite(v) && (v === 0 || v >= 1); }
+
+  fetch('https://firestore.googleapis.com/v1/projects/agwida-39e21/databases/(default)/documents/config/app')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (doc) {
+      if (!doc || !doc.fields) return;
+      var f = doc.fields;
+      var price = valid(val(f.price)) ? val(f.price) : 99;
+      var sale = val(f.salePrice);
+      var ends = val(f.discountEndsAt);
+      var disc = val(f.discountEnabled) === true && valid(sale) && sale < price && (!ends || ends > new Date());
+      var now = disc ? sale : price;
+      document.getElementById('price-now').textContent = money(now);
+      document.getElementById('per').textContent = now === 0 ? 'لسنة كاملة' : '/ سنة';
+      if (disc) {
+        var old = document.getElementById('old');
+        old.textContent = money(price); old.hidden = false;
+        var pct = Math.round((1 - sale / price) * 100);
+        document.getElementById('badge').textContent = '−' + pct + '% · ' + (val(f.discountLabel) || 'عرض خاص');
+        document.getElementById('badge-wrap').hidden = false;
+      }
+      var t = val(f.trialDays);
+      if (typeof t === 'number') {
+        document.getElementById('trial').textContent = t > 0
+          ? 'ابدأ بتجربة مجانية لمدة ' + t + (t === 1 ? ' يوم' : (t <= 10 ? ' أيام' : ' يوماً')) + ' بعد التسجيل'
+          : 'اشترك وابدأ فوراً';
+      }
+      var wa = String(val(f.whatsapp) || '').replace(/\D/g, '');
+      if (wa.length >= 9) document.getElementById('wa').href = 'https://wa.me/' + wa;
+    })
+    .catch(function () {});
+</script>
+</body>
+</html>

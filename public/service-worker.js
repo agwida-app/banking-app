@@ -1,4 +1,4 @@
-const CACHE_NAME = "banking-app-v1";
+const CACHE_NAME = "banking-app-v2";
 const urlsToCache = ["/", "/index.html", "/logo192.png", "/logo512.png"];
 
 self.addEventListener("install", (event) => {
