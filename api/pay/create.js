@@ -73,7 +73,7 @@ export default async function handler(req, res) {
       note: user.email || uid,
       // A fresh link per attempt, valid for an hour.
       expiresAt: new Date(Date.now() + 3600000),
-      redirectUrl: `https://${req.headers.host || "banking-app-pink-six.vercel.app"}/paid.html`,
+      redirectUrl: `${process.env.PUBLIC_URL_BASE || "https://bitaqatak.ly"}/paid.html`,
       excludedMethods,
     });
   } catch (e) {

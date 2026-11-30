@@ -943,7 +943,7 @@ function AdminPanel({user, onBack}) {
                   </div>
                   <div className="admin-action-row">
                     <button className="ab-btn gold" onClick={()=>{
-                      const msg=`مرحباً 👋\n\nتم تفعيل اشتراكك في تطبيق إدارة بطاقاتك\n\n🔗 رابط التطبيق:\nhttps://banking-app-pink-six.vercel.app\n\n🔑 كود التفعيل:\n${s.code||s.id}\n\n📱 لتثبيت التطبيق:\nافتح الرابط ← زر المشاركة ← "إضافة إلى الشاشة الرئيسية"`;
+                      const msg=`مرحباً 👋\n\nتم تفعيل اشتراكك في تطبيق إدارة بطاقاتك\n\n🔗 رابط التطبيق:\nhttps://bitaqatak.ly\n\n🔑 كود التفعيل:\n${s.code||s.id}\n\n📱 لتثبيت التطبيق:\nافتح الرابط ← زر المشاركة ← "إضافة إلى الشاشة الرئيسية"`;
                       navigator.clipboard.writeText(msg);notify("تم نسخ رسالة الترحيب ✅");
                     }}>✉️ رسالة</button>
                     {s.clientPhone&&isActive&&(
