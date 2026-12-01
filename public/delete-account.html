@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حذف الحساب — إدارة بطاقاتك</title>
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;max-width:760px;margin:0 auto;padding:24px 18px 60px;line-height:1.9;color:#0e1e3f;background:#f7f5ef}
+h1{font-size:24px;color:#0e2560}h2{font-size:17px;margin-top:28px;color:#0e2560}p,li{color:#3a4763}small{color:#5f687c}a{color:#9a7428}
+.card{background:#fff;border:1px solid rgba(184,145,58,.3);border-radius:14px;padding:6px 18px 14px;margin-top:14px}
+.btn{display:inline-block;margin-top:8px;background:#0e2560;color:#e1c169;text-decoration:none;padding:10px 18px;border-radius:12px;font-weight:700}</style></head>
+<body><h1>حذف حسابك وبياناتك</h1><small>تطبيق «إدارة بطاقاتك» — المطوّر: agwida</small>
+<div class="card">
+<h2>الطريقة الأولى: من داخل التطبيق (فوري)</h2>
+<ol><li>افتح التطبيق وسجّل الدخول.</li><li>اذهب إلى «الإعدادات» ثم «حذف الحساب».</li><li>اضغط «حذف حسابي نهائياً» وأكّد بكلمة المرور.</li></ol>
+<p>يُحذف حسابك وجميع سجلاتك فوراً.</p>
+</div>
+<div class="card">
+<h2>الطريقة الثانية: بطلب منّا (دون التطبيق)</h2>
+<p>راسلنا عبر واتساب من نفس رقم الهاتف أو اذكر البريد المسجّل في حسابك، واكتب: «أريد حذف حسابي». نتحقق من ملكية الحساب ثم نحذفه خلال 7 أيام كحد أقصى ونؤكد لك ذلك.</p>
+<a class="btn" id="wa" href="https://wa.me/218945888844" target="_blank" rel="noopener">طلب الحذف عبر واتساب</a>
+</div>
+<div class="card">
+<h2>ما الذي يُحذف</h2>
+<ul><li>حسابك (الاسم، البريد أو رقم الهاتف، كلمة المرور).</li><li>كل سجلات العملاء ودفتر الحسابات والمصروفات.</li><li>بيانات أجهزتك وسجلك لدى مزوّد الخدمة.</li></ul>
+<h2>ما قد يبقى</h2>
+<ul><li>سجل استخدام كود التفعيل دون أي بيانات شخصية، لمنع إعادة استخدامه.</li><li>سجل عمليات الدفع (المبلغ والتاريخ والحالة) إن وُجدت، للمتطلبات المحاسبية.</li><li>نسخ احتياطية مشفّرة لدى Google قد تبقى لفترة قصيرة قبل محوها نهائياً.</li></ul>
+</div>
+<p style="margin-top:18px"><a href="privacy.html">سياسة الخصوصية</a> · <a href="terms.html">شروط الاستخدام</a> · <a href="/">الصفحة الرئيسية</a></p>
+<script>
+fetch('https://firestore.googleapis.com/v1/projects/agwida-39e21/databases/(default)/documents/config/app')
+  .then(function(r){return r.ok?r.json():null}).then(function(d){
+    var f=(d&&d.fields)||{}; var w=f.whatsapp&&(f.whatsapp.stringValue||f.whatsapp.integerValue);
+    w=String(w||'').replace(/\D/g,''); if(w.length>=9) document.getElementById('wa').href='https://wa.me/'+w+'?text='+encodeURIComponent('أريد حذف حسابي في تطبيق إدارة بطاقاتك');
+  }).catch(function(){});
+</script>
+</body></html>
